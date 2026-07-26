@@ -1,12 +1,16 @@
 import hmac
 import hashlib
-import json
 import os
+import pytest
 from fastapi.testclient import TestClient
 from meridian.main import app
 from meridian.config import settings
+from meridian.storage.db import init_db
 
-client = TestClient(app)
+
+@pytest.fixture(autouse=True)
+def setup_test_db():
+    init_db()
 
 
 def compute_signature(payload_bytes: bytes, secret: str) -> str:
@@ -25,38 +29,40 @@ def test_valid_webhook_signature_accepted():
     secret = settings.github_webhook_secret
     sig = compute_signature(payload_bytes, secret)
 
-    response = client.post(
-        "/github/webhook",
-        content=payload_bytes,
-        headers={
-            "X-GitHub-Event": "pull_request",
-            "X-Hub-Signature-256": sig,
-            "Content-Type": "application/json",
-        },
-    )
+    with TestClient(app) as client:
+        response = client.post(
+            "/github/webhook",
+            content=payload_bytes,
+            headers={
+                "X-GitHub-Event": "pull_request",
+                "X-Hub-Signature-256": sig,
+                "Content-Type": "application/json",
+            },
+        )
 
-    assert response.status_code == 200
-    data = response.json()
-    assert data["status"] == "processed"
-    assert data["pr_number"] == 12
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "processed"
+        assert data["pr_number"] == 12
 
 
 def test_invalid_webhook_signature_rejected():
     payload_bytes = load_fixture_bytes("github_pr_opened.json")
     bad_sig = "sha256=invalid1234567890123456789012345678901234567890123456789012345678"
 
-    response = client.post(
-        "/github/webhook",
-        content=payload_bytes,
-        headers={
-            "X-GitHub-Event": "pull_request",
-            "X-Hub-Signature-256": bad_sig,
-            "Content-Type": "application/json",
-        },
-    )
+    with TestClient(app) as client:
+        response = client.post(
+            "/github/webhook",
+            content=payload_bytes,
+            headers={
+                "X-GitHub-Event": "pull_request",
+                "X-Hub-Signature-256": bad_sig,
+                "Content-Type": "application/json",
+            },
+        )
 
-    assert response.status_code == 401
-    assert "Invalid GitHub webhook signature" in response.json()["detail"]
+        assert response.status_code == 401
+        assert "Invalid GitHub webhook signature" in response.json()["detail"]
 
 
 def test_unsupported_event_type_ignored():
@@ -64,16 +70,17 @@ def test_unsupported_event_type_ignored():
     secret = settings.github_webhook_secret
     sig = compute_signature(payload_bytes, secret)
 
-    response = client.post(
-        "/github/webhook",
-        content=payload_bytes,
-        headers={
-            "X-GitHub-Event": "issues",
-            "X-Hub-Signature-256": sig,
-            "Content-Type": "application/json",
-        },
-    )
+    with TestClient(app) as client:
+        response = client.post(
+            "/github/webhook",
+            content=payload_bytes,
+            headers={
+                "X-GitHub-Event": "issues",
+                "X-Hub-Signature-256": sig,
+                "Content-Type": "application/json",
+            },
+        )
 
-    assert response.status_code == 200
-    data = response.json()
-    assert data["status"] == "ignored"
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "ignored"
