@@ -9,7 +9,7 @@ from meridian.storage.repository import (
     save_risk_assessment,
     register_active_conversation,
 )
-from meridian.communication.routing import dispatch_proactive_alert, build_alert_blocks, build_telegram_text
+from meridian.communication.routing import dispatch_proactive_alert, build_alert_blocks
 
 
 @pytest.fixture(autouse=True)
@@ -41,8 +41,8 @@ def test_build_alert_blocks():
     assessment.recommended_action = "Review before merge"
 
     blocks_list = build_alert_blocks(event, assessment)
-    assert len(blocks_list) == 5
-    assert blocks_list[0]["data"]["text"] == "PR #12 — HIGH"
+    assert len(blocks_list) == 6
+    assert blocks_list[0]["text"] == "PR #12 — HIGH"
 
 
 def test_dispatch_low_severity_persisted_only(setup_db):
@@ -68,7 +68,7 @@ def test_dispatch_low_severity_persisted_only(setup_db):
     )
 
     mock_client = MagicMock()
-    sent = dispatch_proactive_alert(event, assessment, caspian_client=mock_client)
+    sent = dispatch_proactive_alert(event, assessment, caspian_client=mock_client, db=setup_db)
 
     assert sent == []
     mock_client.send_message.assert_not_called()
@@ -99,7 +99,7 @@ def test_dispatch_medium_severity_routes_to_slack(setup_db):
     )
 
     mock_client = MagicMock()
-    sent = dispatch_proactive_alert(event, assessment, caspian_client=mock_client)
+    sent = dispatch_proactive_alert(event, assessment, caspian_client=mock_client, db=setup_db)
 
     assert "slack" in sent
     mock_client.send_message.assert_called_once()
@@ -132,7 +132,7 @@ def test_dispatch_high_severity_routes_to_slack_and_telegram(setup_db):
     )
 
     mock_client = MagicMock()
-    sent = dispatch_proactive_alert(event, assessment, caspian_client=mock_client)
+    sent = dispatch_proactive_alert(event, assessment, caspian_client=mock_client, db=setup_db)
 
     assert "slack" in sent
     assert "telegram" in sent

@@ -1,5 +1,6 @@
 import logging
 from typing import List, Optional
+from sqlalchemy.orm import Session
 from caspian_sdk import blocks
 from meridian.github.models import EngineeringEvent
 from meridian.storage.models import AssessmentTable
@@ -57,6 +58,7 @@ def dispatch_proactive_alert(
     event: EngineeringEvent,
     assessment: AssessmentTable,
     caspian_client=None,
+    db: Optional[Session] = None,
 ) -> List[str]:
     """Dispatch proactive alerts based on severity policy:
 
@@ -78,11 +80,11 @@ def dispatch_proactive_alert(
     for channel in target_channels:
         dedup_key = f"{event.repository}#PR{event.pr_number}@{event.head_sha[:7]}:{channel}:{severity}"
 
-        if is_notification_duplicate(dedup_key):
+        if is_notification_duplicate(dedup_key, db=db):
             logger.info(f"Skipping duplicate alert for key: {dedup_key}")
             continue
 
-        active_convs = get_active_conversations(channel=channel)
+        active_convs = get_active_conversations(channel=channel, db=db)
 
         if not active_convs:
             logger.warning(f"No active Caspian conversation found for channel '{channel}' to send alert {dedup_key}")
@@ -105,6 +107,7 @@ def dispatch_proactive_alert(
                     conversation_id=conv.conversation_id,
                     dedup_key=dedup_key,
                     status="sent",
+                    db=db,
                 )
                 logger.info(f"Sent proactive alert to {channel} (conv: {conv.conversation_id}) for {event.key}")
                 sent_channels.append(channel)
@@ -116,6 +119,7 @@ def dispatch_proactive_alert(
                     conversation_id=conv.conversation_id,
                     dedup_key=dedup_key,
                     status="failed",
+                    db=db,
                 )
 
     return sent_channels
