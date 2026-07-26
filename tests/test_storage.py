@@ -17,13 +17,8 @@ from meridian.storage.repository import (
 
 
 @pytest.fixture
-def db_session():
-    engine = create_engine("sqlite:///:memory:")
-    Base.metadata.create_all(bind=engine)
-    Session = sessionmaker(bind=engine)
-    session = Session()
-    yield session
-    session.close()
+def db_session(setup_db):
+    return setup_db
 
 
 def test_save_and_get_engineering_event(db_session):

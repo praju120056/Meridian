@@ -12,14 +12,7 @@ from meridian.storage.repository import (
 from meridian.communication.routing import dispatch_proactive_alert, build_alert_blocks
 
 
-@pytest.fixture(autouse=True)
-def setup_db():
-    engine = create_engine("sqlite:///:memory:")
-    Base.metadata.create_all(bind=engine)
-    Session = sessionmaker(bind=engine)
-    session = Session()
-    yield session
-    session.close()
+
 
 
 def test_build_alert_blocks():

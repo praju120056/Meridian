@@ -16,7 +16,7 @@ class CaspianManager:
     _instance: Optional["CaspianManager"] = None
 
     def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None):
-        self.api_key = api_key or settings.caspian_api_key
+        self.api_key = settings.caspian_api_key if api_key is None else api_key
         self.base_url = base_url or settings.caspian_base_url
         self.client: Optional[CommClient] = None
         self.slack_connection: Optional[dict] = None

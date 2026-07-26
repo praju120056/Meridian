@@ -24,7 +24,7 @@ class GeminiLLMClient:
     """Client for Google Gemini LLM API."""
 
     def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None):
-        self.api_key = api_key or settings.gemini_api_key
+        self.api_key = settings.gemini_api_key if api_key is None else api_key
         self.model = model or settings.llm_model
         self._client: Optional[genai.Client] = None
 

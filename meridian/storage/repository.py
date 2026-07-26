@@ -1,7 +1,7 @@
 import logging
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from meridian.github.models import EngineeringEvent
 from meridian.storage.db import SessionLocal
 from meridian.storage.models import EventTable, AssessmentTable, NotificationTable, ConversationTable
@@ -17,6 +17,21 @@ def save_engineering_event(event: EngineeringEvent, db: Optional[Session] = None
     should_close = db is None
 
     try:
+        existing = (
+            session.query(EventTable)
+            .filter(
+                EventTable.repository == event.repository,
+                EventTable.pr_number == event.pr_number,
+                EventTable.head_sha == event.head_sha,
+                EventTable.action == event.action,
+            )
+            .order_by(EventTable.id.desc())
+            .first()
+        )
+        if existing:
+            logger.info(f"EngineeringEvent already exists id={existing.id} for {event.key}")
+            return existing
+
         db_event = EventTable(
             repository=event.repository,
             github_event_type=event.event_type,
@@ -53,6 +68,7 @@ def get_event_by_pr(repository: str, pr_number: int, db: Optional[Session] = Non
     try:
         return (
             session.query(EventTable)
+            .options(joinedload(EventTable.assessments))
             .filter(EventTable.repository == repository, EventTable.pr_number == pr_number)
             .order_by(EventTable.id.desc())
             .first()
@@ -110,6 +126,7 @@ def get_assessment_for_pr(repository: str, pr_number: int, db: Optional[Session]
     try:
         return (
             session.query(AssessmentTable)
+            .options(joinedload(AssessmentTable.event))
             .join(EventTable, AssessmentTable.event_id == EventTable.id)
             .filter(EventTable.repository == repository, EventTable.pr_number == pr_number)
             .order_by(AssessmentTable.id.desc())
@@ -134,6 +151,7 @@ def get_recent_assessments(
 
         assessments = (
             session.query(AssessmentTable)
+            .options(joinedload(AssessmentTable.event))
             .filter(AssessmentTable.created_at >= cutoff)
             .order_by(AssessmentTable.id.desc())
             .all()

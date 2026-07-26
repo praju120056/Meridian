@@ -185,6 +185,20 @@ docker run -p 8000:8000 --env-file .env meridian:latest
 
 ---
 
+## Pictures
+
+1. **Caspian bot responding to query: What changed?**
+![Caspian bot responding to query: What changed?](/pics/image.png)
+
+2. **Github PR changing Auth**
+![Github PR changing Auth](/pics/image-1.png)
+
+3. **New update on PR escalated to medium by caspian bot**
+![New update on PR escalated to medium by caspian bot](/pics/image-2.png)
+
+4. **Explanation of why it was tagged as MEDIUM**
+![Explanation of why it was tagged as MEDIUM](/pics/image-3.png)
+
 ## 📄 License
 
 MIT License. Built for the **Caspian AI Internship Evaluation**.

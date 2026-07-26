@@ -1,5 +1,6 @@
 import logging
 from typing import Tuple, Optional
+from sqlalchemy.orm import Session
 from meridian.github.models import EngineeringEvent
 from meridian.analysis.severity import evaluate_deterministic_severity
 from meridian.analysis.models import DeterministicPolicyResult
@@ -28,15 +29,28 @@ def analyze_pull_request(
     event: EngineeringEvent,
     db_event_id: int,
     llm_client: Optional[GeminiLLMClient] = None,
+    db: Optional[Session] = None,
 ) -> Tuple[AssessmentTable, DeterministicPolicyResult]:
     """Run full Meridian analysis pipeline on an EngineeringEvent.
 
-    1. Deterministic signal classification
-    2. LLM semantic assessment (if available)
-    3. Final severity resolution
-    4. Database persistence
+    1. Idempotency check (reuse existing assessment if same event/head_sha)
+    2. Deterministic signal classification
+    3. LLM semantic assessment (if available)
+    4. Final severity resolution
+    5. Database persistence
     """
     logger.info(f"Starting Meridian analysis pipeline for {event.key}...")
+
+    # Idempotency Check: Return existing assessment if already evaluated for this commit head_sha
+    from meridian.storage.repository import get_assessment_for_pr
+    existing_assessment = get_assessment_for_pr(event.repository, event.pr_number, db=db)
+    if existing_assessment and existing_assessment.event and existing_assessment.event.head_sha == event.head_sha:
+        logger.info(
+            f"Risk assessment already exists id={existing_assessment.id} for {event.key} (head_sha={event.head_sha}). "
+            "Reusing existing assessment for idempotency."
+        )
+        det_result: DeterministicPolicyResult = evaluate_deterministic_severity(event)
+        return existing_assessment, det_result
 
     # Step 1: Deterministic Analysis
     det_result: DeterministicPolicyResult = evaluate_deterministic_severity(event)
@@ -80,6 +94,7 @@ def analyze_pull_request(
         recommended_action=recommended_action,
         confidence=confidence,
         ai_status=ai_status,
+        db=db,
     )
 
     logger.info(

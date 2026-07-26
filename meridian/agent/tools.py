@@ -19,9 +19,11 @@ def get_pr_assessment_tool(
     """Retrieve detailed assessment for a given PR number."""
     repo = repository or settings.target_github_repo
     assessment = get_assessment_for_pr(repo, pr_number, db=db)
-    event = get_event_by_pr(repo, pr_number, db=db)
+    if not assessment:
+        return None
 
-    if not assessment or not event:
+    event = assessment.event or get_event_by_pr(repo, pr_number, db=db)
+    if not event:
         return None
 
     return {

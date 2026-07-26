@@ -14,14 +14,7 @@ from meridian.communication.routing import dispatch_proactive_alert
 from meridian.agent.handler import handle_conversational_message
 
 
-@pytest.fixture(autouse=True)
-def setup_db():
-    engine = create_engine("sqlite:///:memory:")
-    Base.metadata.create_all(bind=engine)
-    Session = sessionmaker(bind=engine)
-    session = Session()
-    yield session
-    session.close()
+
 
 
 def test_telegram_high_alert_routing(setup_db):
