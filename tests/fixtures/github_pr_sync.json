@@ -1,0 +1,23 @@
+{
+  "action": "synchronize",
+  "number": 12,
+  "pull_request": {
+    "number": 12,
+    "state": "open",
+    "title": "Refactor refresh-token validation",
+    "body": "Updates session token logic in auth module",
+    "user": {
+      "login": "octocat"
+    },
+    "html_url": "https://github.com/praju120056/meridian-demo/pull/12",
+    "head": {
+      "sha": "9999888877776666555544443333222211110000"
+    },
+    "base": {
+      "sha": "1234567890abcdef1234567890abcdef12345678"
+    }
+  },
+  "repository": {
+    "full_name": "praju120056/meridian-demo"
+  }
+}
