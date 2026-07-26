@@ -4,6 +4,7 @@ import httpx
 from typing import Callable, Optional
 from caspian_sdk import CommClient, Message
 from meridian.config import settings
+from meridian.storage.repository import register_active_conversation
 
 logger = logging.getLogger("meridian.caspian")
 
@@ -11,12 +12,19 @@ logger = logging.getLogger("meridian.caspian")
 class CaspianManager:
     """Manager for Caspian SDK communication layer."""
 
+    _instance: Optional["CaspianManager"] = None
+
     def __init__(self, api_key: Optional[str] = None, base_url: Optional[str] = None):
         self.api_key = api_key or settings.caspian_api_key
         self.base_url = base_url or settings.caspian_base_url
         self.client: Optional[CommClient] = None
         self.slack_connection: Optional[dict] = None
         self.telegram_connection: Optional[dict] = None
+        CaspianManager._instance = self
+
+    @classmethod
+    def get_instance(cls) -> Optional["CaspianManager"]:
+        return cls._instance
 
     def ensure_api_key(self) -> str:
         """Ensure a valid Caspian API key is available, minting a sandbox key if needed."""
@@ -98,6 +106,16 @@ class CaspianManager:
 
         @self.client.on_message
         def wrapper(message: Message):
+            # Register active conversation in DB for proactive alerts
+            try:
+                register_active_conversation(
+                    channel=message.channel,
+                    conversation_id=message.conversation_id,
+                    connection_id=message.connection_id,
+                )
+            except Exception as e:
+                logger.warning(f"Failed to record active conversation: {e}")
+
             try:
                 handler_func(message)
             except Exception as e:
@@ -109,6 +127,10 @@ class CaspianManager:
             self.init_client()
         logger.info("Starting Caspian event listener...")
         self.client.listen()
+
+
+def get_caspian_manager() -> Optional[CaspianManager]:
+    return CaspianManager.get_instance()
 
 
 def default_message_handler(message: Message):

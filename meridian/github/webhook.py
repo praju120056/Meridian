@@ -8,6 +8,8 @@ from meridian.github.client import GitHubClient
 from meridian.github.models import EngineeringEvent
 from meridian.storage.repository import save_engineering_event
 from meridian.analysis.pipeline import analyze_pull_request
+from meridian.communication.caspian import get_caspian_manager
+from meridian.communication.routing import dispatch_proactive_alert
 
 logger = logging.getLogger("meridian.github.webhook")
 
@@ -62,9 +64,14 @@ async def handle_github_webhook(
     # 6. Run Analysis Pipeline (Deterministic + LLM)
     assessment, det_result = analyze_pull_request(event, db_event.id)
 
+    # 7. Dispatch Proactive Alerts via Caspian
+    mgr = get_caspian_manager()
+    caspian_client = mgr.client if mgr else None
+    sent_channels = dispatch_proactive_alert(event, assessment, caspian_client=caspian_client)
+
     logger.info(
         f"Processed Webhook: {event.key} | Severity: {assessment.severity} "
-        f"[AI status={assessment.ai_status}] (Assessment ID={assessment.id})"
+        f"| Alerted Channels: {sent_channels}"
     )
 
     return {
@@ -77,6 +84,7 @@ async def handle_github_webhook(
         "severity": assessment.severity,
         "summary": assessment.summary,
         "ai_status": assessment.ai_status,
+        "alerted_channels": sent_channels,
         "changed_files_count": len(event.changed_files),
         "ci_status": event.ci_status,
     }
