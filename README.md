@@ -149,6 +149,7 @@ MERIDIAN_SENSITIVE_PATHS=src/auth/**,src/security/**,.github/workflows/**,infra/
 ```
 
 > **Note**: If `CASPIAN_API_KEY` is omitted, Meridian automatically mints an instant sandbox key from Caspian's gateway on startup.
+> All tests were conducted on the repo : https://github.com/praju120056/meridian-demo
 
 ### 3. Run Locally
 
