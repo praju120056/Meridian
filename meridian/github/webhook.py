@@ -7,6 +7,7 @@ from meridian.github.parser import parse_pull_request_event
 from meridian.github.client import GitHubClient
 from meridian.github.models import EngineeringEvent
 from meridian.storage.repository import save_engineering_event
+from meridian.analysis.pipeline import analyze_pull_request
 
 logger = logging.getLogger("meridian.github.webhook")
 
@@ -58,17 +59,24 @@ async def handle_github_webhook(
     # 5. Persist event in SQLite DB
     db_event = save_engineering_event(event)
 
+    # 6. Run Analysis Pipeline (Deterministic + LLM)
+    assessment, det_result = analyze_pull_request(event, db_event.id)
+
     logger.info(
-        f"Normalized Event Saved [ID={db_event.id}]: {event.key} | "
-        f"{len(event.changed_files)} files changed | CI: {event.ci_status}"
+        f"Processed Webhook: {event.key} | Severity: {assessment.severity} "
+        f"[AI status={assessment.ai_status}] (Assessment ID={assessment.id})"
     )
 
     return {
         "status": "processed",
         "event_id": db_event.id,
+        "assessment_id": assessment.id,
         "event_key": event.key,
         "repository": event.repository,
         "pr_number": event.pr_number,
+        "severity": assessment.severity,
+        "summary": assessment.summary,
+        "ai_status": assessment.ai_status,
         "changed_files_count": len(event.changed_files),
         "ci_status": event.ci_status,
     }
