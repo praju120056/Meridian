@@ -5,6 +5,7 @@ from typing import Callable, Optional
 from caspian_sdk import CommClient, Message
 from meridian.config import settings
 from meridian.storage.repository import register_active_conversation
+from meridian.agent.handler import handle_conversational_message
 
 logger = logging.getLogger("meridian.caspian")
 
@@ -134,19 +135,5 @@ def get_caspian_manager() -> Optional[CaspianManager]:
 
 
 def default_message_handler(message: Message):
-    """Default Phase 1 message handler."""
-    text = (message.text or "").strip()
-    sender_info = message.sender or {}
-    sender_name = sender_info.get("name") or sender_info.get("address") or "Developer"
-    channel = message.channel
-
-    logger.info(f"Received message from {sender_name} on {channel} (conv: {message.conversation_id}): {text}")
-
-    if text.lower() == "ping":
-        message.reply("pong")
-    else:
-        message.reply(
-            f"Hello {sender_name}! I am Meridian, your AI engineering-awareness agent.\n"
-            f"Received: `{text}`\n"
-            f"Channel: `{channel}` | Conv: `{message.conversation_id}`"
-        )
+    """Default Caspian message handler wrapping conversational agent."""
+    handle_conversational_message(message)
