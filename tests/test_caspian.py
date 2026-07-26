@@ -16,7 +16,7 @@ def test_default_message_handler_ping():
     mock_message.reply.assert_called_once_with("pong")
 
 
-def test_default_message_handler_echo():
+def test_default_message_handler_fallback():
     mock_message = MagicMock(spec=Message)
     mock_message.text = "What is Meridian?"
     mock_message.sender = {"name": "Bob"}
@@ -27,9 +27,8 @@ def test_default_message_handler_echo():
 
     mock_message.reply.assert_called_once()
     reply_args = mock_message.reply.call_args[0][0]
-    assert "Hello Bob!" in reply_args
-    assert "What is Meridian?" in reply_args
-    assert "telegram" in reply_args
+    assert "Meridian" in reply_args
+    assert "Why did you flag PR #12?" in reply_args
 
 
 @patch("meridian.communication.caspian.httpx.post")
